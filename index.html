@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="환율정산기" />
+  <title>여행 1/N 환율 정산기</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; max-width: 540px; margin: 0 auto; padding-bottom: 48px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 1.25rem; font-weight: 800; color: var(--text); }
+    .badge { font-size: 0.75rem; background: #dbeafe; color: var(--primary); padding: 4px 8px; border-radius: 999px; font-weight: 700; }
+    .btn-install { display: none; background: var(--primary); color: #fff; border: none; padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+    .card-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 10px; color: #334155; display: flex; justify-content: space-between; align-items: center; }
+    .rate-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .rate-box { background: #f1f5f9; padding: 10px; border-radius: 10px; text-align: center; }
+    .rate-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .rate-val { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+    .rate-input { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px; text-align: center; font-weight: 700; font-size: 0.9rem; margin-top: 2px; background: #fff; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: #fff; color: var(--text); }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    button { cursor: pointer; border: none; border-radius: 10px; font-weight: 700; font-size: 0.9rem; transition: 0.15s; }
+    .btn-primary { background: var(--primary); color: #fff; padding: 12px; width: 100%; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; background: #e2e8f0; color: #334155; }
+    .btn-danger { background: #fee2e2; color: var(--danger); padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; }
+    .btn-edit { background: #e0f2fe; color: #0284c7; padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; margin-right: 4px; }
+    .member-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .member-chip { display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; padding: 6px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+    .member-chip span { cursor: pointer; }
+    .member-chip button { background: none; color: #60a5fa; font-size: 0.9rem; padding: 0 2px; }
+    .check-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+    .check-label { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; background: #f8fafc; border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+    .check-label input { width: auto; }
+    .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .expense-item:last-child { border-bottom: none; }
+    .exp-title { font-weight: 700; font-size: 0.95rem; }
+    .exp-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .exp-amount { text-align: right; }
+    .exp-krw { font-weight: 800; font-size: 0.95rem; color: var(--primary); }
+    .exp-orig { font-size: 0.78rem; color: var(--muted); }
+    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem; }
+    .summary-row:last-child { border-bottom: none; }
+    .transfer-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px 12px; border-radius: 10px; margin-top: 8px; font-size: 0.88rem; color: #166534; font-weight: 600; }
+    .sub-note { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>여행 1/N 환율 정산기</h1>
+      <span class="sub-note" id="rateStatus">실시간 환율 불러오는 중...</span>
+    </div>
+    <button id="installBtn" class="btn-install">앱 설치</button>
+  </header>
+
+  <!-- 환율 설정 카드 -->
+  <div class="card">
+    <div class="card-title">
+      <span>적용 환율 (직접 수정 가능)</span>
+      <button class="btn-sm" onclick="fetchRates()">새로고침</button>
+    </div>
+    <div class="rate-grid">
+      <div class="rate-box">
+        <div class="rate-label">일본 100 JPY</div>
+        <input type="number" step="0.01" id="rateJPY" class="rate-input" onchange="updateCustomRate()" />
+      </div>
+      <div class="rate-box">
+        <div class="rate-label">미국 1 USD</div>
+        <input type="number" step="0.01" id="rateUSD" class="rate-input" onchange="updateCustomRate()" />
+      </div>
+      <div class="rate-box">
+        <div class="rate-label">유럽 1 EUR</div>
+        <input type="number" step="0.01" id="rateEUR" class="rate-input" onchange="updateCustomRate()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 참여자 관리 카드 -->
+  <div class="card">
+    <div class="card-title">
+      <span>참여자 (이름 클릭 시 수정)</span>
+      <span class="badge" id="memberCount">0명</span>
+    </div>
+    <div class="member-list" id="memberList"></div>
+    <div class="row" style="margin-bottom:0;">
+      <input type="text" id="newMemberName" placeholder="새 참여자 이름 입력" onkeypress="if(event.key==='Enter') addMember()" />
+      <button class="btn-primary" style="width:90px;" onclick="addMember()">추가</button>
+    </div>
+  </div>
+
+  <!-- 지출 입력 카드 -->
+  <div class="card">
+    <div class="card-title">
+      <span id="formTitle">지출 내역 추가</span>
+      <button id="cancelEditBtn" class="btn-sm" style="display:none;" onclick="cancelEdit()">수정 취소</button>
+    </div>
+    <div class="row">
+      <input type="text" id="expTitle" placeholder="항목명 (예: 라멘, 택시비)" />
+    </div>
+    <div class="row">
+      <select id="expCurrency" style="width:110px;">
+        <option value="JPY">JPY (엔)</option>
+        <option value="USD">USD (달러)</option>
+        <option value="EUR">EUR (유로)</option>
+        <option value="KRW">KRW (원)</option>
+      </select>
+      <input type="text" id="expAmount" inputmode="decimal" placeholder="금액 입력 (예: 12,000)" oninput="formatNumberInput(this)" />
+    </div>
+    <div class="row">
+      <select id="expPayer"></select>
+    </div>
+    <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">정산 대상 선택:</div>
+    <div class="check-group" id="splitTargets"></div>
+    <button class="btn-primary" id="submitExpBtn" onclick="saveExpense()">지출 추가하기</button>
+  </div>
+
+  <!-- 지출 내역 목록 -->
+  <div class="card">
+    <div class="card-title">
+      <span>지출 내역 (<span id="expCount">0</span>건)</span>
+      <button class="btn-danger" onclick="resetAllData()">전체 초기화</button>
+    </div>
+    <div id="expenseList"></div>
+  </div>
+
+  <!-- 최종 정산 결과 -->
+  <div class="card">
+    <div class="card-title">
+      <span>최종 1/N 정산 결과 (원화 기준)</span>
+      <span class="badge" id="totalKrwBadge">총 0원</span>
+    </div>
+    <div id="summaryList"></div>
+    <div id="transferList"></div>
+  </div>
+
+  <script>
+    // Service Worker 등록
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // PWA 설치 프롬프트 처리
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    // 앱 상태 (LocalStorage 자동 저장/복원)
+    const STORAGE_KEY = 'travel_split_pwa_v1';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+      rates: { JPY: 910.00, USD: 1380.00, EUR: 1490.00, KRW: 1 },
+      members: [
+        { id: 'm1', name: '나' },
+        { id: 'm2', name: '친구1' }
+      ],
+      expenses: []
+    };
+    let editingId = null;
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // 실시간 환율 가져오기
+    async function fetchRates() {
+      const statusEl = document.getElementById('rateStatus');
+      statusEl.textContent = '환율 업데이트 중...';
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/KRW');
+        const data = await res.json();
+        if (data && data.rates) {
+          state.rates.JPY = Number(((1 / data.rates.JPY) * 100).toFixed(2));
+          state.rates.USD = Number((1 / data.rates.USD).toFixed(2));
+          state.rates.EUR = Number((1 / data.rates.EUR).toFixed(2));
+          persist();
+          syncRateInputs();
+          renderAll();
+          const now = new Date();
+          statusEl.textContent = `기준: ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')} 실시간 반영`;
+        }
+      } catch (err) {
+        statusEl.textContent = '오프라인 상태 (저장된 환율 사용 중)';
+        syncRateInputs();
+      }
+    }
+
+    function syncRateInputs() {
+      document.getElementById('rateJPY').value = state.rates.JPY;
+      document.getElementById('rateUSD').value = state.rates.USD;
+      document.getElementById('rateEUR').value = state.rates.EUR;
+    }
+
+    function updateCustomRate() {
+      state.rates.JPY = parseFloat(document.getElementById('rateJPY').value) || 0;
+      state.rates.USD = parseFloat(document.getElementById('rateUSD').value) || 0;
+      state.rates.EUR = parseFloat(document.getElementById('rateEUR').value) || 0;
+      persist();
+      renderAll();
+    }
+
+    function toKRW(amount, currency) {
+      if (currency === 'KRW') return amount;
+      if (currency === 'JPY') return amount * (state.rates.JPY / 100);
+      return amount * (state.rates[currency] || 1);
+    }
+
+    // 천 단위 콤마 포맷팅
+    function formatNumberInput(el) {
+      let val = el.value.replace(/[^0-9.]/g, '');
+      const parts = val.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      el.value = parts.length > 1 ? parts[0] + '.' + parts[1] : parts[0];
+    }
+
+    function parseFormattedNumber(str) {
+      return parseFloat(String(str).replace(/,/g, '')) || 0;
+    }
+
+    function formatKRW(num) {
+      return Math.round(num).toLocaleString('ko-KR') + '원';
+    }
+
+    // 참여자 관리
+    function addMember() {
+      const input = document.getElementById('newMemberName');
+      const name = input.value.trim();
+      if (!name) return;
+      state.members.push({ id: 'm_' + Date.now(), name });
+      input.value = '';
+      persist();
+      renderAll();
+    }
+
+    function editMemberName(id) {
+      const member = state.members.find(m => m.id === id);
+      if (!member) return;
+      const next = prompt('변경할 이름을 입력하세요:', member.name);
+      if (next && next.trim()) {
+        member.name = next.trim();
+        persist();
+        renderAll();
+      }
+    }
+
+    function removeMember(id) {
+      if (state.members.length <= 1) {
+        alert('최소 1명의 참여자가 필요합니다.');
+        return;
+      }
+      const used = state.expenses.some(e => e.payerId === id || e.targetIds.includes(id));
+      if (used) {
+        alert('지출 내역에 포함된 참여자는 삭제할 수 없습니다. 내역을 먼저 수정하거나 삭제해 주세요.');
+        return;
+      }
+      state.members = state.members.filter(m => m.id !== id);
+      persist();
+      renderAll();
+    }
+
+    // 지출 내역 추가 / 수정
+    function saveExpense() {
+      const title = document.getElementById('expTitle').value.trim() || '기타 지출';
+      const currency = document.getElementById('expCurrency').value;
+      const amount = parseFormattedNumber(document.getElementById('expAmount').value);
+      const payerId = document.getElementById('expPayer').value;
+      const targetIds = Array.from(document.querySelectorAll('.target-chk:checked')).map(el => el.value);
+
+      if (amount <= 0) {
+        alert('금액을 입력해 주세요.');
+        return;
+      }
+      if (targetIds.length === 0) {
+        alert('정산 대상을 최소 1명 선택해 주세요.');
+        return;
+      }
+
+      if (editingId) {
+        const idx = state.expenses.findIndex(e => e.id === editingId);
+        if (idx !== -1) {
+          state.expenses[idx] = { id: editingId, title, currency, amount, payerId, targetIds };
+        }
+        cancelEdit();
+      } else {
+        state.expenses.unshift({
+          id: 'exp_' + Date.now(),
+          title,
+          currency,
+          amount,
+          payerId,
+          targetIds
+        });
+        document.getElementById('expTitle').value = '';
+        document.getElementById('expAmount').value = '';
+      }
+      persist();
+      renderAll();
+    }
+
+    function startEditExpense(id) {
+      const exp = state.expenses.find(e => e.id === id);
+      if (!exp) return;
+      editingId = id;
+      document.getElementById('formTitle').textContent = '지출 내역 수정 중';
+      document.getElementById('submitExpBtn').textContent = '수정 완료';
+      document.getElementById('cancelEditBtn').style.display = 'inline-block';
+      document.getElementById('expTitle').value = exp.title;
+      document.getElementById('expCurrency').value = exp.currency;
+      document.getElementById('expAmount').value = exp.amount.toLocaleString('ko-KR');
+      document.getElementById('expPayer').value = exp.payerId;
+      document.querySelectorAll('.target-chk').forEach(chk => {
+        chk.checked = exp.targetIds.includes(chk.value);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = '지출 내역 추가';
+      document.getElementById('submitExpBtn').textContent = '지출 추가하기';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('expTitle').value = '';
+      document.getElementById('expAmount').value = '';
+      document.querySelectorAll('.target-chk').forEach(chk => chk.checked = true);
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      if (editingId === id) cancelEdit();
+      persist();
+      renderAll();
+    }
+
+    function resetAllData() {
+      if (!confirm('모든 지출 내역을 초기화할까요?')) return;
+      state.expenses = [];
+      cancelEdit();
+      persist();
+      renderAll();
+    }
+
+    function getMemberName(id) {
+      const m = state.members.find(item => item.id === id);
+      return m ? m.name : '알 수 없음';
+    }
+
+    // 전체 화면 렌더링
+    function renderAll() {
+      // 1. 참여자 칩
+      document.getElementById('memberCount').textContent = `${state.members.length}명`;
+      document.getElementById('memberList').innerHTML = state.members.map(m => `
+        <div class="member-chip">
+          <span onclick="editMemberName('${m.id}')">${m.name} ✎</span>
+          <button onclick="removeMember('${m.id}')">×</button>
+        </div>
+      `).join('');
+
+      // 2. 결제자 셀렉트 & 정산 대상 체크박스
+      const prevPayer = document.getElementById('expPayer').value;
+      document.getElementById('expPayer').innerHTML = state.members.map(m =>
+        `<option value="${m.id}">결제자: ${m.name}</option>`
+      ).join('');
+      if (state.members.some(m => m.id === prevPayer)) {
+        document.getElementById('expPayer').value = prevPayer;
+      }
+
+      document.getElementById('splitTargets').innerHTML = state.members.map(m => `
+        <label class="check-label">
+          <input type="checkbox" class="target-chk" value="${m.id}" checked />
+          ${m.name}
+        </label>
+      `).join('');
+
+      // 3. 지출 내역 목록
+      document.getElementById('expCount').textContent = state.expenses.length;
+      const expListEl = document.getElementById('expenseList');
+      if (state.expenses.length === 0) {
+        expListEl.innerHTML = '<div class="sub-note" style="text-align:center; padding:16px 0;">아직 등록된 지출 내역이 없습니다.</div>';
+      } else {
+        expListEl.innerHTML = state.expenses.map(e => {
+          const krw = toKRW(e.amount, e.currency);
+          const targetsText = e.targetIds.map(getMemberName).join(', ');
+          return `
+            <div class="expense-item">
+              <div>
+                <div class="exp-title">${e.title}</div>
+                <div class="exp-meta">결제: ${getMemberName(e.payerId)} · 대상: ${targetsText}</div>
+                <div style="margin-top:6px;">
+                  <button class="btn-edit" onclick="startEditExpense('${e.id}')">수정</button>
+                  <button class="btn-danger" onclick="deleteExpense('${e.id}')">삭제</button>
+                </div>
+              </div>
+              <div class="exp-amount">
+                <div class="exp-krw">${formatKRW(krw)}</div>
+                <div class="exp-orig">${e.amount.toLocaleString()} ${e.currency}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. 정산 계산
+      const paid = {};
+      const owed = {};
+      state.members.forEach(m => { paid[m.id] = 0; owed[m.id] = 0; });
+
+      let totalKrw = 0;
+      state.expenses.forEach(e => {
+        const krw = toKRW(e.amount, e.currency);
+        totalKrw += krw;
+        if (paid[e.payerId] !== undefined) paid[e.payerId] += krw;
+        const share = krw / e.targetIds.length;
+        e.targetIds.forEach(tid => {
+          if (owed[tid] !== undefined) owed[tid] += share;
+        });
+      });
+
+      document.getElementById('totalKrwBadge').textContent = `총 ${formatKRW(totalKrw)}`;
+
+      document.getElementById('summaryList').innerHTML = state.members.map(m => {
+        const diff = paid[m.id] - owed[m.id];
+        const statusText = diff >= 0
+          ? `<span style="color:var(--primary); font-weight:700;">+${formatKRW(diff)} (받을 돈)</span>`
+          : `<span style="color:var(--danger); font-weight:700;">${formatKRW(diff)} (보낼 돈)</span>`;
+        return `
+          <div class="summary-row">
+            <span><strong>${m.name}</strong> (결제 ${formatKRW(paid[m.id])} / 부담 ${formatKRW(owed[m.id])})</span>
+            ${statusText}
+          </div>
+        `;
+      }).join('');
+
+      // 최소 송금 매칭 계산
+      const debtors = [];
+      const creditors = [];
+      state.members.forEach(m => {
+        const net = Math.round(paid[m.id] - owed[m.id]);
+        if (net < -10) debtors.push({ name: m.name, amount: -net });
+        else if (net > 10) creditors.push({ name: m.name, amount: net });
+      });
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const sendAmt = Math.min(debtors[i].amount, creditors[j].amount);
+        transfers.push(`${debtors[i].name} → ${creditors[j].name} : ${sendAmt.toLocaleString('ko-KR')}원 송금`);
+        debtors[i].amount -= sendAmt;
+        creditors[j].amount -= sendAmt;
+        if (debtors[i].amount <= 10) i++;
+        if (creditors[j].amount <= 10) j++;
+      }
+
+      document.getElementById('transferList').innerHTML = transfers.length
+        ? transfers.map(t => `<div class="transfer-box">💸 ${t}</div>`).join('')
+        : '<div class="sub-note" style="margin-top:8px;">정산할 차액이 없습니다.</div>';
+    }
+
+    syncRateInputs();
+    renderAll();
+    fetchRates();
+  </script>
+</body>
+</html>
